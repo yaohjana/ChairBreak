@@ -3,8 +3,9 @@
 importScripts('./src/moves.js', './src/routine.js');
 const prefix = 'chairbreak-' + self.registration.scope + '-';
 const nameOfCache = prefix + '1.1.0';
+const licenseAsset = /\.github\.io$/i.test(self.location.hostname) ? './LICENSE' : './license.txt';
 const assets = [
-  './', './index.html', './license.txt', './manifest.webmanifest',
+  './', './index.html', licenseAsset, './manifest.webmanifest',
   './src/style.css', './src/breeze.svg', './src/chair.svg',
   './src/vendor/three.min.js', './src/vendor/THREE-LICENSE.txt',
   './src/i18n.js', './src/moves.js', './src/routine.js', './src/scene3d.js',
