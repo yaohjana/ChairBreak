@@ -1,0 +1,240 @@
+<!doctype html>
+<!-- ChairBreak © 2026 Dennis.Z · AGPL-3.0-only · Adapted from DailyWell 1.2.0 on 2026-12-13 -->
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f6ee">
+  <meta name="referrer" content="no-referrer">
+  <title>椅間休息 ChairBreak · 辦公室坐姿短課與午後微風</title>
+  <link rel="icon" type="image/svg+xml" href="./src/chair.svg">
+  <link rel="stylesheet" href="./src/style.css">
+  <script defer src="./src/vendor/three.min.js"></script>
+  <script defer src="./src/i18n.js"></script>
+  <script defer src="./src/moves.js"></script>
+  <script defer src="./src/routine.js"></script>
+  <script defer src="./src/scene3d.js"></script>
+  <script defer src="./src/audio.js"></script>
+  <script defer src="./src/app.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4.5v15l13-7.5Z" fill="currentColor"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/></symbol>
+    <symbol id="i-skip" viewBox="0 0 24 24"><path d="M5 5.5v13l10-6.5Z" fill="currentColor"/><path d="M18 5.5v13" stroke-width="2.4"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></symbol>
+    <symbol id="i-quiet" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16.5 9l5 6m0-6-5 6"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 17V6l11-3v11"/><ellipse cx="6" cy="17.5" rx="3" ry="2.5"/><ellipse cx="17" cy="14.5" rx="3" ry="2.5"/></symbol>
+    <symbol id="i-beat" viewBox="0 0 24 24"><path d="M5 20 9 4h6l4 16ZM4 20h16M11 16l8-10M8 16h8"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-wind" viewBox="0 0 24 24"><path d="M2 8h10a3 3 0 1 0-3-3m-5 7h15a2.5 2.5 0 1 0-2.5-2.5M2 16h10a3 3 0 1 1-3 3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  </svg>
+
+  <header class="top">
+    <div class="identity"><img src="./src/chair.svg" width="40" height="40" alt=""><h1 id="app-title">椅間休息</h1><span lang="en">ChairBreak</span></div>
+    <div class="tools">
+      <select id="lang" class="lang-select" aria-label="語言 / Language / 言語">
+        <option value="zh-TW">繁體中文</option>
+        <option value="zh-CN">简体中文</option>
+        <option value="en">English</option>
+        <option value="ja">日本語</option>
+      </select>
+      <button id="mute" aria-pressed="false"><svg aria-hidden="true"><use href="#i-quiet"/></svg><span>一鍵靜音</span></button>
+      <button id="info" aria-label="使用說明與授權" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-info"/></svg></button>
+    </div>
+  </header>
+
+  <nav class="quick-nav" aria-label="課程選擇與身體部位">
+    <button id="btn-breeze" class="course-pill primary-pill" type="button" data-course-id="breeze" aria-pressed="true">20分 午後微風</button>
+    <select id="course-select" class="course-select" aria-label="其他辦公室課程"></select>
+    <button id="btn-random" class="random-pill" type="button">隨機動一動</button>
+    <button id="jump-parts" class="parts-pill" type="button">只想動這裡</button>
+  </nav>
+
+  <main>
+    <section class="player" aria-label="坐姿跟練">
+      <div class="scene">
+        <canvas id="stage3d" class="stage3d" aria-hidden="true"></canvas>
+        <div class="scene-row">
+          <div class="phase"><span id="phase">暖身</span><span id="number">01 / 09</span></div>
+          <div class="scene-badges">
+            <button id="zoom3d" class="angle-btn" type="button" title="切換自動部位特寫／全身坐姿" hidden>腳部特寫</button>
+            <button id="angle3d" class="angle-btn" type="button" title="切換 3D 示範視角（正面／側面）" hidden>側面視角</button>
+            <span id="state" role="status">準備中</span>
+          </div>
+        </div>
+        <div class="clock" role="timer" aria-label="本段剩餘時間">
+          <span id="time">02:00</span>
+          <span id="look-away-hint" class="look-away-hint" hidden>視線放遠就好，不必盯著倒數</span>
+        </div>
+        <div class="elapsed">
+          <span><span id="left-label">全程剩餘</span> <b id="left">20:00</b></span>
+          <span id="course-badge">午後微風</span>
+        </div>
+        <div id="track" aria-hidden="true"></div>
+      </div>
+
+      <div class="console">
+        <div class="guide" role="status" aria-atomic="true">
+          <div class="line"><h2 id="name">腳跟輕點</h2><span id="next"></span></div>
+          <p id="cue"></p>
+          <div id="breath-pacer" class="breath-pacer" hidden>
+            <span id="breath-orb" class="breath-orb" aria-hidden="true"></span>
+            <span id="breath-label">隨節拍吸氣</span>
+          </div>
+          <p id="easy" class="easy-note" hidden></p>
+        </div>
+
+        <div id="done-card" class="done-card" hidden>
+          <p id="done-hint"></p>
+          <div class="done-actions">
+            <button id="done-next" type="button">換個短課</button>
+            <button id="done-work" type="button">先回去工作</button>
+          </div>
+        </div>
+
+        <div class="transport">
+          <button id="reset" disabled><svg aria-hidden="true"><use href="#i-reset"/></svg><span>重設</span></button>
+          <button id="start"><svg aria-hidden="true"><use href="#i-play"/></svg><span>開始跟練</span></button>
+          <button id="skip" title="略過目前這段"><svg aria-hidden="true"><use href="#i-skip"/></svg><span>略過</span></button>
+          <button id="stop" disabled><svg aria-hidden="true"><use href="#i-stop"/></svg><span>先停</span></button>
+        </div>
+
+        <p class="safety"><span id="safety-1">請用穩固、無輪的椅子，</span><span id="safety-2">雙腳能平踩地面。不適就停。</span></p>
+
+        <div class="mix" role="group" aria-label="跟練聲音">
+          <button id="voice" aria-pressed="true"><svg aria-hidden="true"><use href="#i-sound"/></svg><span>語音</span></button>
+          <button id="music" aria-pressed="true"><svg aria-hidden="true"><use href="#i-music"/></svg><span>輕音樂</span></button>
+          <button id="click" aria-pressed="false"><svg aria-hidden="true"><use href="#i-beat"/></svg><span>節拍器</span></button>
+          <button id="tune" aria-label="調整節奏與音量" aria-expanded="false" aria-controls="mixer"><svg aria-hidden="true"><use href="#i-sliders"/></svg></button>
+        </div>
+
+        <div id="mixer" hidden>
+          <label><span id="bpm-label">節奏</span><input id="bpm" type="range" min="48" max="100" step="2" value="72"><output for="bpm">72 BPM</output></label>
+          <label><span id="volume-label">音量</span><input id="volume" type="range" min="0" max="100" value="55"><output for="volume">55%</output></label>
+          <p id="mixer-hint">試聽會播放「午後微風」首段口令與配樂。節奏只調整音樂和節拍，動作照自己的速度就好。</p>
+          <div class="mixer-actions"><button id="preview">試聽 8 秒</button><button id="save">記住聲音設定</button></div>
+        </div>
+
+        <p id="notice" role="status"></p>
+
+        <div class="options">
+          <label class="manual"><input type="checkbox" id="manual"><span id="manual-label">每段手動開始</span></label>
+          <span id="mode">自動接續下一段</span>
+        </div>
+      </div>
+    </section>
+
+    <details class="plan" id="plan" open>
+      <summary>
+        <span class="plan-icon"><svg aria-hidden="true"><use href="#i-wind"/></svg></span>
+        <span class="heading"><strong id="plan-title">午後微風</strong><small id="plan-meta">9 段 · 20 分</small></span>
+        <svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+      </summary>
+
+      <div class="panel-tabs" role="tablist" aria-label="課程與部位切換">
+        <button id="tab-steps" role="tab" aria-selected="true" aria-controls="panel-steps" type="button">本課內容</button>
+        <button id="tab-courses" role="tab" aria-selected="false" aria-controls="panel-courses" type="button">依情境選課</button>
+        <button id="tab-parts" role="tab" aria-selected="false" aria-controls="panel-parts" type="button">只想動這裡</button>
+      </div>
+
+      <section id="panel-steps" role="tabpanel" aria-labelledby="tab-steps">
+        <p id="course-context" class="panel-intro"></p>
+        <ol id="list" aria-label="各段動作與時間"></ol>
+        <p id="plan-note" class="plan-note">每段最後 20 秒可放慢或休息。<br>點動作名稱查看做法。</p>
+      </section>
+
+      <section id="panel-courses" role="tabpanel" aria-labelledby="tab-courses" hidden>
+        <p id="courses-intro" class="panel-intro">依現在的工作空檔挑一段。不記分、不催促，做一半也能安心停。</p>
+        <div id="course-cards" class="course-cards"></div>
+      </section>
+
+      <section id="panel-parts" role="tabpanel" aria-labelledby="tab-parts" hidden>
+        <p id="parts-intro" class="panel-intro">點椅子小人想放鬆的部位，單獨練一項，或挑 1～6 項「隨手拼一輪」。</p>
+        <div class="body-map-wrap">
+          <svg id="body-map" class="body-map" viewBox="0 0 220 210" role="img" aria-label="坐姿人體部位選單">
+            <!-- Chair silhouette -->
+            <path class="chair-line" d="M58 68v82h72m-60 0v42m48-42v42M50 150h88" />
+            <!-- Interactive zone: senses (head/face) -->
+            <g class="zone-hotspot" data-zone="senses" tabindex="0" role="button" aria-label="五官與呼吸：眼睛、眉間、臉頰、嘴唇、下顎、耳鼻">
+              <rect class="zone-hit" x="72" y="20" width="144" height="44" rx="10" />
+              <circle cx="96" cy="42" r="20" />
+              <text x="150" y="38">五官與呼吸</text>
+              <line class="zone-pointer" x1="116" y1="38" x2="144" y2="38" />
+            </g>
+            <!-- Interactive zone: upper (neck, shoulders, chest, back, torso) -->
+            <g class="zone-hotspot" data-zone="upper" tabindex="0" role="button" aria-label="肩頸與軀幹：肩膀、肩胛、頸部、胸部、背部、腰部、軀幹">
+              <rect class="zone-hit" x="72" y="64" width="144" height="42" rx="10" />
+              <rect x="78" y="66" width="36" height="58" rx="16" />
+              <text x="150" y="84">肩頸與軀幹</text>
+              <line class="zone-pointer" x1="114" y1="84" x2="144" y2="84" />
+            </g>
+            <!-- Interactive zone: hands (arms, elbows, forearms, wrists, hands, fingers) -->
+            <g class="zone-hotspot" data-zone="hands" tabindex="0" role="button" aria-label="手與手臂：手指、拇指、手掌、手腕、前臂、手肘、上臂">
+              <rect class="zone-hit" x="102" y="106" width="114" height="30" rx="10" />
+              <path d="M104 78c16 4 24 14 28 28 4 12-6 18-16 14-8-3-12-10-14-18" />
+              <circle cx="132" cy="112" r="8" />
+              <text x="150" y="122">手與手臂</text>
+              <line class="zone-pointer" x1="138" y1="118" x2="144" y2="120" />
+            </g>
+            <!-- Interactive zone: lower (hips, glutes, thighs, knees, calves, ankles, feet, toes) -->
+            <g class="zone-hotspot" data-zone="lower" tabindex="0" role="button" aria-label="髖臀與腿腳：髖部、臀部、大腿、膝部、小腿、腳踝、腳掌、腳趾">
+              <rect class="zone-hit" x="70" y="138" width="146" height="58" rx="10" />
+              <path d="M84 128h46c12 0 18 8 18 20v36c0 6-4 10-10 10h-10c-5 0-8-4-8-9v-33H84c-8 0-12-5-12-12s4-12 12-12Z" />
+              <text x="150" y="168">髖臀與腿腳</text>
+              <line class="zone-pointer" x1="146" y1="164" x2="148" y2="164" />
+            </g>
+          </svg>
+        </div>
+
+        <div id="zone-filters" class="zone-filters" role="group" aria-label="篩選身體部位"></div>
+
+        <div id="custom-bar" class="custom-bar" hidden>
+          <div class="custom-info">
+            <strong id="custom-title">隨手拼一輪</strong>
+            <span id="custom-summary">已選 0 項</span>
+          </div>
+          <div class="custom-actions">
+            <button id="custom-start" type="button">開始組合</button>
+            <button id="custom-clear" type="button">清空</button>
+          </div>
+        </div>
+
+        <ul id="parts-list" class="parts-list" aria-label="部位動作清單"></ul>
+      </section>
+    </details>
+  </main>
+
+  <footer><span>ChairBreak 1.1.0 · Dennis.Z</span><button id="about" aria-haspopup="dialog">課程來源與授權</button></footer>
+
+  <dialog id="details" aria-labelledby="info-title">
+    <div class="line"><h2 id="info-title">椅間休息</h2><button id="close" autofocus>關閉</button></div>
+    <h3>先把椅子準備好</h3>
+    <p>如果平常坐的是有輪子的辦公椅，請先換穩固無輪、沒有扶手妨礙的椅子。雙腳平踩地面，手腳與桌底留出活動空間。</p>
+    <p>所有動作以一般成人的低強度坐姿活動或感官休息為方向，不做醫療診斷，也不保證療效或預防疾病。緩慢活動、自然呼吸、不憋氣、不強拉頸部、不按壓眼球。不舒服就立刻停。有慢性病或不確定是否合適，請先請教醫療專業人員。</p>
+    <h3>課程與四語語音</h3>
+    <p>以 20 分鐘「午後微風」為主，搭配 8 套 5～10 分鐘辦公室課程、隨機動一動與 28 項部位活動。支援繁體中文、简体中文、English、日本語四種語言介面與各自專屬離線語音，並可搭配原創輕音樂、節拍器或一鍵靜音。</p>
+    <p>椅上活動只是工作間歇的一個輕鬆選項，不能取代其他日常身體活動。有機會也起來喝水或走動。</p>
+    <h3>動作來源與資料分級</h3>
+    <p>以下外部公開資料提供原則參考，點選才會連往外部網站；實際動作順序、秒數與簡化版由本專案改編。</p>
+    <ul id="sources-list" class="sources-list"></ul>
+    <h3>ChairBreak 1.1.0</h3>
+    <p>© 2026 Dennis.Z · 2026 年 12 月 13 日由日日健康 DailyWell v1.2.0 獨立並擴充多課程、身體部位活動與離線 Three.js Q 版可愛 3D 教練示範。可依 AGPL 第 3 版修改與分享，軟體按現狀提供，不附擔保。內嵌 <a href="./src/vendor/THREE-LICENSE.txt" target="_blank" rel="noopener">Three.js（MIT 授權）</a> 供本機離線渲染。</p>
+    <p class="links"><a id="license" href="./LICENSE" target="_blank" rel="noopener">AGPL-3.0-only</a><a id="source" href="./README.md" target="_blank" rel="noopener">專案說明與原始碼位置</a></p>
+  </dialog>
+
+  <dialog id="switch-dialog" aria-labelledby="switch-title">
+    <h2 id="switch-title">要切換課程嗎？</h2>
+    <p id="switch-message">目前課程正在進行中，切換後會停止目前計時並回到新課程開頭。</p>
+    <div class="switch-actions">
+      <button id="switch-cancel" type="button">留在目前課程</button>
+      <button id="switch-confirm" type="button">切換課程</button>
+    </div>
+  </dialog>
+</body>
+</html>

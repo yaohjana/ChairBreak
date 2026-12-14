@@ -1,0 +1,16 @@
+* text=auto
+*.js text eol=lf
+*.mjs text eol=lf
+*.css text eol=lf
+*.html text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.webmanifest text eol=lf
+*.svg text eol=lf
+*.png binary
+*.wav binary
+*.mp3 binary
+LICENSE text eol=lf
+*.tsv text eol=lf
+*.py text eol=lf
+_headers text eol=lf

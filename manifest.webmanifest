@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "椅間休息 ChairBreak",
+  "short_name": "椅間休息",
+  "lang": "zh-Hant-TW",
+  "description": "辦公室坐姿短課、身體部位放鬆與午後微風 20 分鐘跟練",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f6ee",
+  "theme_color": "#f5f6ee",
+  "icons": [
+    {
+      "src": "./src/chair.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

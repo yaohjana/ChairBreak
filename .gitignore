@@ -1,0 +1,12 @@
+/dist/
+/artifacts/
+node_modules/
+__pycache__/
+.venv/
+*.onnx
+*.safetensors
+*.log
+*.zip
+.env*
+.DS_Store
+Thumbs.db
